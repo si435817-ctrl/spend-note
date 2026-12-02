@@ -34,6 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ghost{padding:0 14px;border:1.5px solid var(--line);font-weight:600;font-size:14px}
 .hero{margin-top:6px;padding:16px;border-radius:22px}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:8}
 #wall{position:fixed;inset:0;z-index:-1;background:linear-gradient(170deg,light-dark(#eef3ff,#121826),light-dark(#fff,#0e1116) 60%)}
 #wall img{width:100%;height:100%;object-fit:cover;display:block}
 #wall::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--dim,0)}
@@ -113,6 +114,12 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:800}
 .seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px;font-weight:600}
 input,select{width:100%;min-height:46px;font-size:16px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+input[type=date],select{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;line-height:28px}
+input[type=date]{text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+select{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.row2>div{min-width:0;overflow:hidden;padding:2px}
 .amt{font:800 26px Figtree,"Noto Sans KR",sans-serif;text-align:right}
 .quick{display:flex;gap:6px}
 .quick input{flex:1}
