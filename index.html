@@ -208,7 +208,7 @@ textarea{width:100%;min-height:46px;max-height:180px;font:inherit;font-size:16px
 </div>
 
 <div class="bar"><div class="wrap">
-  <button class="btn" id="tossBtn">토스 캡처 넣기</button>
+  <button class="btn" id="snapBtn">영수증 찍기</button>
   <button class="btn pri" id="add">기록하기</button>
 </div></div>
 
@@ -232,20 +232,6 @@ textarea{width:100%;min-height:46px;max-height:180px;font:inherit;font-size:16px
   </div>
   <div class="msg" id="txMsg"></div>
   <div class="acts"><button class="btn del" id="del" hidden>삭제</button><button class="btn" id="cancel">닫기</button><button class="btn pri" id="save">저장</button></div>
-</div></div>
-
-<div class="mask" id="tossMask"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tossTitle">
-  <h3 id="tossTitle">토스 캡처로 넣기</h3>
-  <ol class="how" id="tossHow">
-    <li>토스 지출 내역 화면을 캡처해요. 여러 장도 돼요.</li>
-    <li>왼쪽 아래 작은 미리보기를 누르고 → 왼쪽 위 <b>완료</b> → <b>복사 후 삭제</b>를 눌러요. 사진첩에 안 남아요.</li>
-    <li>여기서 <b>붙여넣기</b>를 눌러요. 카드출금 같은 건 알아서 빼요.</li>
-  </ol>
-  <div class="acts" style="margin-top:0"><button class="btn pri" id="tossPaste">붙여넣기</button><button class="btn" id="tossPick">사진에서 고르기</button></div>
-  <input type="file" id="tossFile" accept="image/*" multiple hidden>
-  <div class="msg" id="tossMsg"></div>
-  <div id="tossList"></div>
-  <div class="acts"><button class="btn" id="tossClose">닫기</button><button class="btn pri" id="tossSave" hidden>저장</button></div>
 </div></div>
 
 <div class="mask" id="setMask"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
@@ -564,78 +550,8 @@ $('fxAdd').onclick=()=>{const name=$('fxName').value.trim().slice(0,20),amount=N
   draft.fixed=draft.fixed||[];draft.fixed.push({id:'f'+Date.now().toString(36),name,amount,day,type:$('fxType').value,cat:$('fxCat').value,start});
   $('fxName').value='';$('fxAmt').value='';drawFix();$('setMsg').textContent=`추가했어요. 아래 저장을 누르면 ${start===today().slice(0,7)?'이번':'다음'} 달 ${day}일부터 자동으로 기록돼요.`};
 
-/* ---------- 토스 캡처 넣기 ---------- */
-let tossItems=[];
-function tmsg(s,err){$('tossMsg').textContent=s;$('tossMsg').classList.toggle('err',!!err)}
-$('tossBtn').onclick=()=>{tossItems=[];$('tossList').innerHTML='';$('tossSave').hidden=true;$('tossHow').hidden=false;tmsg('');$('tossMask').classList.add('on')};
-$('tossClose').onclick=()=>$('tossMask').classList.remove('on');
-$('tossMask').addEventListener('click',e=>{if(e.target.id==='tossMask')$('tossMask').classList.remove('on')});
-$('tossPick').onclick=()=>$('tossFile').click();
-$('tossFile').addEventListener('change',()=>{const fs=[...$('tossFile').files];$('tossFile').value='';if(fs.length)runToss(fs)});
-$('tossPaste').onclick=async()=>{
-  try{const its=await navigator.clipboard.read(),bl=[];for(const it of its){const ty=it.types.find(x=>x.startsWith('image/'));if(ty)bl.push(await it.getType(ty))}
-    if(!bl.length){tmsg('복사된 캡처가 없어요. 캡처 미리보기에서 "복사 후 삭제"를 눌렀는지 확인해 주세요.',true);return}runToss(bl)}
-  catch(e){tmsg('붙여넣기를 못 했어요. 다시 눌러 보거나 "사진에서 고르기"로 해 주세요.',true)}};
-document.addEventListener('paste',e=>{if(!$('tossMask').classList.contains('on'))return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();runToss(fs)}});
-async function prepToss(blob){
-  const b=await createImageBitmap(blob),k=Math.min(1,1100/b.width),W=Math.round(b.width*k),H=Math.round(b.height*k),c=document.createElement('canvas');c.width=W;c.height=H;
-  const x=c.getContext('2d');x.drawImage(b,0,0,W,H);const im=x.getImageData(0,0,W,H),p=im.data;
-  let sum=0;for(let i=0;i<p.length;i+=40)sum+=p[i]+p[i+1]+p[i+2];const light=sum/(p.length/40)/3>128;
-  const on=new Uint8Array(W*H);
-  for(let i=0,j=0;i<p.length;i+=4,j++){const mx=Math.max(p[i],p[i+1],p[i+2]),mn=Math.min(p[i],p[i+1],p[i+2]);on[j]=light?(mn<150?1:0):(mx>95?1:0)}
-  const x0=Math.round(W*.04),x1=Math.round(W*.16),tall=W*.06;let run=0;
-  const blank=(a,bb)=>{for(let yy=a;yy<bb;yy++)for(let xx=x0;xx<x1;xx++)on[yy*W+xx]=0};
-  for(let yy=0;yy<=H;yy++){let cnt=0;if(yy<H)for(let xx=x0;xx<x1;xx++)cnt+=on[yy*W+xx];
-    if(yy<H&&cnt>2)run++;else{if(run>tall)blank(yy-run,yy);run=0}}
-  for(let j=0,i=0;j<on.length;j++,i+=4){const v=on[j]?0:255;p[i]=p[i+1]=p[i+2]=v;p[i+3]=255}
-  x.putImageData(im,0,0);return c}
-const EXC=[[/카드\s*출금|카드\s*대금|결제\s*대금|[카가][드드]\s*[출술][금급]|출금$/,'카드 대금'],[/적금|예금|증권|투자|cma|isa/i,'내 돈 옮기기'],[/보험/,'보험료']];
-function parseToss(text){
-  const now=new Date();let y=now.getFullYear(),mo=now.getMonth()+1,day=null;const out=[];
-  const lines=text.split('\n').map(l=>l.replace(/[_|]/g,' ').trim()).filter(Boolean);
-  lines.forEach((l,i)=>{
-    let mm=l.match(/^(\d{1,2})\s*월$/);if(mm){mo=+mm[1];y=now.getFullYear()-(mo>now.getMonth()+1?1:0);day=null;return}
-    let dh=l.match(/(\d{1,2})\s*일\s*[월화수목금토일]\s*요일/);if(dh){day=+dh[1];return}
-    if(!day)return;
-    const am=l.match(/([+\-−–~])\s*(\d{1,3}(?:[.,]\d{3})+|\d{2,7})\s*\S{0,2}\s*$/);if(!am)return;
-    let name=l.slice(0,am.index).replace(/^[^가-힣A-Za-z0-9]+/,'').replace(/^[A-Za-z]{1,2}\s+(?=[가-힣])/,'').replace(/\s{2,}.*$/,'').trim();
-    if((name.match(/[^가-힣A-Za-z0-9 .·&()\-]/g)||[]).length>1)return;
-    if(!/[가-힣]{2}|[A-Za-z]{2}/.test(name)||/^\d/.test(name)&&name.length<3)return;
-    if(!/[가-힣]/.test(name)&&name.replace(/[^A-Za-z]/g,'').length<2)return;
-    if(/^[a-z0-9]{1,4}$/i.test(name))name=name.toUpperCase();
-    const amount=+am[2].replace(/[.,]/g,''),type=am[1]==='+'?'in':'out';if(amount<10)return;
-    const dt=new Date(y,mo-1,day);if(dt.getMonth()!==mo-1)return;const date=`${y}-${pad(mo)}-${pad(day)}`;
-    const sub=lines[i+1]||'';const pay=type==='in'?'':/페이/.test(sub)?'간편결제':/카드/.test(sub)?'카드':/토스뱅크|은행|계좌/.test(sub)?'계좌이체':'카드';
-    let cat;if(type==='in'){cat='부수입';const low=name.toLowerCase();for(const [c,ws] of Object.entries(INKW))if(ws.some(w=>low.includes(w))){cat=c;break}}else cat=guessCat(name);
-    const ex=(EXC.find(([re])=>re.test(name))||[])[1]||'';
-    out.push({date,type,amount,memo:name.slice(0,30),cat,pay,ex})});
-  return out}
-const tkey=t=>`${t.date}|${t.type}|${t.amount}|${norm(t.memo)}`;
-async function runToss(blobs){
-  $('tossPaste').disabled=$('tossPick').disabled=true;
-  ocrP=m=>{if(m.status==='loading language traineddata')tmsg(`처음 한 번만 글자 인식 준비 중… ${Math.round((m.progress||0)*100)}%`)};
-  try{const w=await getOCR();const seen=new Map(tossItems.map(t=>[tkey(t),t]));
-    for(let i=0;i<blobs.length;i++){tmsg(`캡처 읽는 중… (${i+1}/${blobs.length})`);const {data}=await w.recognize(await prepToss(blobs[i]));
-      for(const it of parseToss(data.text||'')){const k=tkey(it);if(seen.has(k))continue;
-        const dup=txs.some(t=>t.date===it.date&&t.type===it.type&&t.amount===it.amount&&(norm(t.memo).includes(norm(it.memo))||norm(it.memo).includes(norm(t.memo))||t.id.startsWith('toss-')));
-        it.dup=dup;it.on=!dup&&!it.ex;seen.set(k,it)}}
-    tossItems=[...seen.values()].sort((a,b)=>b.date.localeCompare(a.date));drawToss();
-    tmsg(tossItems.length?'읽은 내역이에요. 체크된 것만 저장돼요. 카테고리는 눌러서 바꿀 수 있어요.':'내역을 못 찾았어요. 날짜("1일 화요일")와 금액이 보이게 캡처해 주세요.',!tossItems.length)}
-  catch(e){tmsg(navigator.onLine===false?'처음 한 번은 인터넷이 필요해요.':'캡처를 읽지 못했어요. 다시 해 주세요.',true)}
-  finally{$('tossPaste').disabled=$('tossPick').disabled=false;ocrP=null}}
-function drawToss(){
-  $('tossHow').hidden=!!tossItems.length;
-  $('tossList').innerHTML=tossItems.map((t,i)=>{const d=new Date(t.date+'T00:00'),cats=t.type==='in'?IN_CATS:settings.cats;
-    return `<div class="ti${t.on?'':' off'}"><input type="checkbox" data-i="${i}" ${t.on?'checked':''} aria-label="저장할지 고르기"><div><b>${esc(t.memo)}</b><small>${d.getMonth()+1}/${d.getDate()} <select data-c="${i}" aria-label="카테고리">${cats.map(c=>`<option${c===t.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>${t.ex?`<span class="tag">${esc(t.ex)}라 뺐어요</span>`:''}${t.dup?'<span class="tag">이미 있어요</span>':''}</small></div><span class="a${t.type==='in'?' in':''}">${t.type==='in'?'+':'−'}${esc(won(t.amount))}</span></div>`}).join('');
-  const n=tossItems.filter(t=>t.on).length;$('tossSave').hidden=!tossItems.length;$('tossSave').textContent=`${n}건 저장`;$('tossSave').disabled=!n}
-$('tossList').addEventListener('change',e=>{const el=e.target;
-  if(el.dataset.i!==undefined){tossItems[+el.dataset.i].on=el.checked;drawToss()}
-  else if(el.dataset.c!==undefined){const t=tossItems[+el.dataset.c];t.cat=el.value;t.catSet=1}});
-$('tossSave').onclick=async()=>{const pick=tossItems.filter(t=>t.on);let n=0;
-  for(const t of pick){const rec={id:'toss-'+t.date.replace(/-/g,'')+'-'+norm(t.memo).slice(0,12)+'-'+t.amount+(t.type==='in'?'i':'o'),type:t.type,amount:t.amount,cat:t.cat,memo:t.memo,date:t.date,pay:t.pay,ts:Date.now()+n};
-    if(t.type==='out')rec.need=needOf(t.cat);if(t.catSet&&t.type==='out'&&norm(t.memo).length>=2)settings.mem[norm(t.memo)]=t.cat;
-    await putTx(rec);n++}
-  $('tossMask').classList.remove('on');if(pick[0]){view=pick[0].date.slice(0,7);sel=pick[0].date}render()};
+/* 아래 버튼: 바로 영수증 찍기 */
+$('snapBtn').onclick=()=>{openTx();$('camFile').click()};
 
 /* ---------- 백업 ---------- */
 $('exp').onclick=async()=>{
