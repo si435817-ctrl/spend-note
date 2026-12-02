@@ -177,7 +177,7 @@ textarea{width:100%;min-height:46px;max-height:180px;font:inherit;font-size:16px
     <button class="btn pri" id="guideOk">다 했어요</button>
   </section>
   <section class="guide glass" id="pend" hidden>
-    <h3>새 예산이 준비됐어요</h3>
+    <h3>새 예산이 준비됐어요 (이미 쓴 33,430원 포함)</h3>
     <p class="note" id="pendTxt" style="margin:0 0 4px"></p>
     <div class="acts"><button class="btn" id="pendNo">안 할래요</button><button class="btn pri" id="pendOk">적용하기</button></div>
   </section>
@@ -559,7 +559,7 @@ $('fxAdd').onclick=()=>{const name=$('fxName').value.trim().slice(0,20),amount=N
 $('snapBtn').onclick=()=>{openTx();$('camFile').click()};
 
 /* ---------- Claude가 준비한 예산 (한 번 누르면 적용) ---------- */
-const PENDING={rev:'budget-20261202',budgets:{'식비':500000,'카페·간식':100000,'교통':50000,'쇼핑':150000,'주거·통신':500000,'여가':70000,'건강':100000,'경조사·선물':100000,'기타':293474}};
+const PENDING={rev:'budget-20261202b',budgets:{'식비':500000,'카페·간식':110800,'교통':50000,'쇼핑':150000,'주거·통신':500000,'여가':70000,'건강':100000,'경조사·선물':100000,'기타':316104}};
 function showPending(){settings.done=Array.isArray(settings.done)?settings.done:[];
   if(settings.done.includes(PENDING.rev)){$('pend').hidden=true;return}
   const tot=Object.values(PENDING.budgets).reduce((a,b)=>a+b,0);
