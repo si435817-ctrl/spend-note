@@ -188,7 +188,7 @@ textarea{width:100%;min-height:46px;max-height:180px;font:inherit;font-size:16px
     <p class="note cmp" id="cmp"></p>
     <p class="note" id="wantLine"></p>
     <div id="warn"></div>
-    <p class="mode" id="mode">기록을 불러오는 중…</p>
+    <p class="mode" id="mode" hidden></p>
   </section>
   <div class="tabs glass"><button id="tabCal" class="on">달력</button><button id="tabCat">카테고리</button></div>
   <div id="calView">
@@ -590,7 +590,9 @@ function goLocal(why){local=true;loadLocal();$('mode').textContent=why;render();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&applyFixed())render()});
   let persisted=false;try{persisted=await navigator.storage?.persist?.()}catch(e){}
   $('mode').textContent='이 폰에 저장돼요. 설정에서 가끔 백업 파일을 저장해 두세요.';
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+    navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
 })();
 }
 </script>
