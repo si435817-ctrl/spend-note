@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <title>내 지출 노트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
 <style>
 /* VOICE: 차분한 개인 돈 관리 도구, 숫자가 주인공
    IDEA: 지하철 노선도 — 카테고리마다 노선 색, 예산이 종점
@@ -532,7 +532,7 @@ $('setSave').onclick=async()=>{try{$('setMsg').textContent='저장 중…';if(!l
 let wp='',draftWp=null,wallRef=null;
 const bgUrl=st=>{const v=st===draft&&draftWp!==null?draftWp:(st.bg==='db'?wp:st.bg||'');return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:''};
 function wall(st){st=st||settings;const u=st.bg?bgUrl(st):'',w=$('wall');
-  w.innerHTML=u?`<img alt="" src="${u}">`:'';w.style.setProperty('--dim',u?(st.dim??45)/100:0)}
+  w.innerHTML=u?`<img alt="" decoding="async" src="${u}">`:'';w.style.setProperty('--dim',u?(st.dim??45)/100:0)}
 function drawBg(){const u=draft.bg?bgUrl(draft):'';$('bgPrev').style.backgroundImage=u?`url("${u}")`:'';$('bgPrev').textContent=u?'':'사진 없음';$('bgClear').hidden=!u;$('dim').value=draft.dim??45}
 $('dim').addEventListener('input',()=>{draft.dim=Number($('dim').value);wall(draft)});
 $('bgPick').onclick=()=>$('bgFile').click();
