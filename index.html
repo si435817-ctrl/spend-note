@@ -123,6 +123,11 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:800}
 .btn.pri{background:var(--ink);color:var(--bg)}
 .mask{position:fixed;inset:0;padding-top:env(safe-area-inset-top);background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .mask.on{display:flex}
+.mask{overscroll-behavior:contain;touch-action:none}
+.sheet{overscroll-behavior:contain;touch-action:pan-y;position:relative}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 10px}
+html.lock,html.lock body{overflow:hidden}
+body.lock{position:fixed;left:0;right:0;width:100%}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:calc(100vh - env(safe-area-inset-top) - 12px);overflow:auto;border-radius:20px 20px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom))}
 .sheet h3{margin:0 0 12px;font-size:19px;font-weight:800}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin-bottom:12px}
@@ -374,6 +379,39 @@ $('cal').addEventListener('click',e=>{const b=e.target.closest('.cell');if(b&&b.
 $('tabCal').onclick=()=>tab(true);$('tabCat').onclick=()=>tab(false);
 function tab(cal){$('calView').hidden=!cal;$('catView').hidden=cal;$('tabCal').classList.toggle('on',cal);$('tabCat').classList.toggle('on',!cal)}
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+/* ---------- 손가락으로 넘기기 ---------- */
+/* 창 닫기: 각 창의 '취소'와 똑같이 닫음 */
+const CLOSERS={txMask:()=>closeTx(),budMask:()=>$('budMask').classList.remove('on'),setMask:()=>{$('setMask').classList.remove('on');wall()}};
+/* 창이 열려 있으면 뒤 화면이 같이 움직이지 않게 잠그고, 창은 한 번에 하나만 */
+let lockY=0;
+const lockObs=new MutationObserver(ms=>{
+  for(const m of ms){const el=m.target;if(el.classList.contains('on')&&!/\bon\b/.test(m.oldValue||'')){for(const id in CLOSERS)if(id!==el.id&&$(id).classList.contains('on'))CLOSERS[id]()}}
+  const any=Object.keys(CLOSERS).some(id=>$(id).classList.contains('on'));
+  if(any&&!document.body.classList.contains('lock')){lockY=scrollY;document.body.style.top=-lockY+'px';document.documentElement.classList.add('lock');document.body.classList.add('lock')}
+  else if(!any&&document.body.classList.contains('lock')){document.documentElement.classList.remove('lock');document.body.classList.remove('lock');document.body.style.top='';scrollTo(0,lockY)}
+});
+for(const id in CLOSERS)lockObs.observe($(id),{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+/* 창: 오른쪽으로 밀거나, 맨 위에서 아래로 끌어내리면 닫힘 */
+function noSwipe(t){return t.closest('input,textarea,select,.hscroll')}
+for(const id in CLOSERS){const sh=$(id).querySelector('.sheet');let x0,y0,dir,dx,dy,top0;
+  sh.addEventListener('touchstart',e=>{if(e.touches.length>1||noSwipe(e.target)){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;dir=null;dx=dy=0;top0=sh.scrollTop<=0},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;dy=e.touches[0].clientY-y0;
+    if(!dir&&Math.hypot(dx,dy)>10)dir=Math.abs(dx)>Math.abs(dy)*1.3?(dx>0?'x':'no'):(dy>0&&top0?'y':'no');
+    if(dir==='x'){e.preventDefault();sh.style.transition='none';sh.style.transform=`translateX(${Math.max(0,dx)}px)`}
+    else if(dir==='y'){e.preventDefault();sh.style.transition='none';sh.style.transform=`translateY(${Math.max(0,dy)}px)`}},{passive:false});
+  const end=()=>{if(x0==null||!dir||dir==='no'){x0=null;return}const far=dir==='x'?dx>Math.min(110,sh.offsetWidth*.28):dy>110;
+    sh.style.transition='transform .2s ease';
+    if(far){sh.style.transform=dir==='x'?'translateX(100%)':'translateY(100%)';setTimeout(()=>{CLOSERS[id]();sh.style.transition='none';sh.style.transform=''},190)}
+    else sh.style.transform='';x0=null};
+  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)}
+/* 첫 화면: 달력 칸을 옆으로 밀면 지난달·다음 달, 그 아래(일별 내역·카테고리)를 밀면 달력↔카테고리 */
+function swipeX(el,fn){let x0,y0,ok;
+  el.addEventListener('touchstart',e=>{ok=e.touches.length===1&&!noSwipe(e.target);if(ok){x0=e.touches[0].clientX;y0=e.touches[0].clientY}},{passive:true});
+  el.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)fn(dx<0?1:-1)},{passive:true})}
+swipeX(document.querySelector('#calView .panel'),k=>shift(k));
+swipeX($('dayBox'),k=>{if(k>0)tab(false)});
+swipeX($('catView'),k=>{if(k<0)tab(true)});
 function shift(k){let [y,m]=view.split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}view=`${y}-${pad(m)}`;render()}
 
 /* ---------- 기록 시트 ---------- */

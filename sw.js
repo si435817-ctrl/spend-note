@@ -1,4 +1,4 @@
-const C='spend-note-v18';
+const C='spend-note-v19';
 const FILES=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 /* 클라우드플레어는 index.html → / 로 넘겨 보냄. 넘겨진 응답을 그대로 저장하면 사파리가 못 열어서 깨끗한 응답으로 다시 만든다 */
 const clean=r=>r.redirected?r.blob().then(b=>new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers})):Promise.resolve(r);
